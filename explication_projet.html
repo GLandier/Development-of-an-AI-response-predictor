@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Explication du projet — Fondement de l'IA</title>
+<style>
+  body { font-family: Georgia, serif; max-width: 860px; margin: 40px auto; color: #222; line-height: 1.7; font-size: 15px; }
+  h1 { font-size: 22px; border-bottom: 2px solid #333; padding-bottom: 8px; margin-top: 40px; }
+  h2 { font-size: 17px; color: #1a4a7a; margin-top: 30px; border-left: 4px solid #1a4a7a; padding-left: 10px; }
+  h3 { font-size: 14px; color: #444; margin-top: 18px; margin-bottom: 4px; }
+  code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-family: monospace; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  th { background: #1a4a7a; color: white; padding: 7px 10px; text-align: left; }
+  td { padding: 6px 10px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  tr:nth-child(even) td { background: #f7f7f7; }
+  .why { background: #eef4fb; border-left: 3px solid #1a4a7a; padding: 8px 12px; margin: 10px 0; border-radius: 0 4px 4px 0; font-size: 14px; }
+  .idea { background: #f0faf0; border-left: 3px solid #2a7a2a; padding: 8px 12px; margin: 10px 0; border-radius: 0 4px 4px 0; font-size: 14px; }
+  .label-why { font-weight: bold; color: #1a4a7a; }
+  .label-idea { font-weight: bold; color: #2a7a2a; }
+  @media print { body { margin: 20px; } }
+</style>
+</head>
+<body>
+
+<h1>Explication du projet — Fondement de l'IA</h1>
+<p>Ce document explique les fonctions utilisées dans chaque section du notebook, pourquoi on les utilise, et comment des étudiants auraient pu y penser naturellement.</p>
+
+<!-- ───────────────────────────── SECTION 1 ───────────────────────────── -->
+<h2>Section 1 — Chargement des données</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>open(chemin, "r")</code></td><td>Ouvre le fichier brut en lecture pour manipuler son contenu avant de le parser.</td></tr>
+  <tr><td><code>ligne[1:-1]</code></td><td>Retire le premier et le dernier caractère de chaque ligne (les guillemets parasites).</td></tr>
+  <tr><td><code>io.StringIO(texte)</code></td><td>Transforme une chaîne de caractères en objet fichier lisible par pandas, sans écrire un fichier temporaire sur le disque.</td></tr>
+  <tr><td><code>pd.read_csv(..., sep="\t")</code></td><td>Lit le CSV en précisant que le séparateur est une tabulation et non une virgule.</td></tr>
+  <tr><td><code>data.head()</code></td><td>Affiche les 5 premières lignes pour vérifier visuellement que le chargement s'est bien passé.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Le fichier ne se lisait pas directement avec <code>pd.read_csv</code> à cause des guillemets autour de chaque ligne. On a donc lu le texte brut, nettoyé manuellement, puis passé à pandas.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> En essayant de lire le fichier directement, pandas retournait une seule colonne ou des erreurs. On inspecte le fichier brut dans un éditeur texte, on voit les guillemets, et on comprend qu'il faut les retirer avant de parser.</div>
+
+<!-- ───────────────────────────── SECTION 2 ───────────────────────────── -->
+<h2>Section 2 — Tour du dataset</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>data.shape</code></td><td>Retourne le nombre de lignes et de colonnes — première chose à regarder sur un nouveau dataset.</td></tr>
+  <tr><td><code>data.info()</code></td><td>Affiche les types de chaque colonne et le nombre de valeurs non-nulles — permet de repérer les valeurs manquantes d'un coup d'œil.</td></tr>
+  <tr><td><code>data.isna().sum()</code></td><td>Compte les valeurs manquantes colonne par colonne.</td></tr>
+  <tr><td><code>data.duplicated().sum()</code></td><td>Compte le nombre de lignes identiques dans le dataset.</td></tr>
+  <tr><td><code>data.nunique()</code></td><td>Nombre de valeurs distinctes par colonne — utile pour repérer les colonnes constantes ou binaires.</td></tr>
+  <tr><td><code>value_counts(normalize=True)</code></td><td>Répartition des valeurs en proportion — avec <code>.mul(100)</code> on obtient des pourcentages.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Avant tout modèle, il faut comprendre ce qu'on a. Ces fonctions constituent le checklist standard d'un premier regard sur un dataset : dimensions, types, manquants, doublons, distributions.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> C'est le réflexe de tout data scientist débutant. On ne commence jamais à modéliser sans avoir regardé les données. On suit une logique simple : combien y a-t-il de lignes ? Est-ce propre ? Quelles sont les distributions ?</div>
+
+<!-- ───────────────────────────── SECTION 3 ───────────────────────────── -->
+<h2>Section 3 — Nettoyage</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>data.copy()</code></td><td>Crée une copie indépendante pour ne pas modifier le dataset original.</td></tr>
+  <tr><td><code>df.drop_duplicates()</code></td><td>Supprime les lignes identiques.</td></tr>
+  <tr><td><code>pd.to_datetime(..., dayfirst=True)</code></td><td>Convertit une colonne texte en dates pandas exploitables. <code>dayfirst=True</code> indique le format JJ-MM-AAAA.</td></tr>
+  <tr><td><code>df.replace({...})</code></td><td>Remplace des valeurs spécifiques par d'autres — ici pour regrouper les valeurs rares de <code>Marital_Status</code>.</td></tr>
+  <tr><td><code>df[df["Age"] &lt;= 100]</code></td><td>Filtre les lignes selon une condition — supprime les âges aberrants.</td></tr>
+  <tr><td><code>df.drop(columns=[...])</code></td><td>Supprime des colonnes inutiles ou constantes.</td></tr>
+  <tr><td><code>df.dropna()</code></td><td>Supprime toutes les lignes contenant au moins une valeur manquante.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Les modèles sklearn ne tolèrent pas les NaN ni les chaînes de texte non encodées. Il faut nettoyer avant de modéliser. On travaille sur une copie pour pouvoir revenir au dataset original si besoin.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> En regardant les distributions de la section 2, on voit des revenus à 666 666€ (évidemment faux), des âges à 130 ans, des statuts "YOLO". On nettoie ce qui est clairement incohérent avec le bon sens.</div>
+
+<!-- ───────────────────────────── SECTION 4 ───────────────────────────── -->
+<h2>Section 4 — Création de variables</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>df[cols].sum(axis=1)</code></td><td>Additionne les colonnes ligne par ligne — <code>axis=1</code> signifie "sur les colonnes".</td></tr>
+  <tr><td><code>(date_max - df["Dt_Customer"]).dt.days</code></td><td>Calcule la différence entre deux dates et l'exprime en nombre de jours.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Plutôt que de donner 6 colonnes de dépenses séparées au modèle, on les résume en une seule variable. Ça réduit la dimensionnalité, limite la multicolinéarité et donne au modèle un signal plus clair.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On se demande : "qu'est-ce qui résume le mieux le comportement d'un client ?" Au lieu de vin + fruits + viande..., on veut juste "dépenses totales". C'est du feature engineering de bon sens, pas de la magie.</div>
+
+<!-- ───────────────────────────── SECTION 5 ───────────────────────────── -->
+<h2>Section 5 — Analyse descriptive</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>df.describe().round(2)</code></td><td>Calcule min, max, moyenne, écart-type, quartiles pour toutes les colonnes numériques.</td></tr>
+  <tr><td><code>df.groupby("Response").mean()</code></td><td>Compare les moyennes des variables entre les clients qui répondent et ceux qui ne répondent pas.</td></tr>
+  <tr><td><code>pd.crosstab(..., normalize="index")</code></td><td>Tableau croisé normalisé par ligne — donne le taux de réponse selon le niveau d'étude ou le statut marital.</td></tr>
+  <tr><td><code>df.corr()["Response"].abs().sort_values()</code></td><td>Corrélations linéaires entre toutes les variables et <code>Response</code>, triées par force.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Avant de lancer un modèle, on veut comprendre quelles variables sont liées à la cible. Le <code>groupby</code> sur <code>Response</code> est le moyen le plus direct de voir qui répond et qui ne répond pas.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On se pose la question "est-ce que les clients qui répondent sont différents des autres ?" Pour y répondre, on compare les moyennes. C'est la même logique qu'une comparaison avant/après dans une expérience.</div>
+
+<!-- ───────────────────────────── SECTION 6 ───────────────────────────── -->
+<h2>Section 6 — Visualisations</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>sns.histplot(df["Income"], bins=35)</code></td><td>Histogramme de la distribution des revenus.</td></tr>
+  <tr><td><code>sns.boxplot(x="Response", y="Depenses_total")</code></td><td>Compare la distribution des dépenses entre les deux groupes de réponse.</td></tr>
+  <tr><td><code>sns.countplot(x="Education", hue="Response")</code></td><td>Graphique en barres groupées selon la réponse pour chaque niveau d'éducation.</td></tr>
+  <tr><td><code>sns.heatmap(..., annot=True)</code></td><td>Heatmap des corrélations entre variables clés — <code>annot=True</code> affiche les valeurs numériques.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Les chiffres bruts sont difficiles à interpréter. Les graphiques révèlent des patterns invisibles dans les tableaux : asymétries, outliers, différences entre groupes.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> Chaque graphique répond à une question précise : "à quoi ressemble la distribution des revenus ?", "les gros dépensiers répondent-ils plus ?". On choisit le type de graphique en fonction de ce qu'on veut montrer.</div>
+
+<!-- ───────────────────────────── SECTION 7 ───────────────────────────── -->
+<h2>Section 7 — Pipeline de preprocessing</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>SimpleImputer(strategy="median")</code></td><td>Remplace les valeurs manquantes par la médiane de la colonne — robuste aux outliers contrairement à la moyenne.</td></tr>
+  <tr><td><code>StandardScaler()</code></td><td>Centre et réduit les variables numériques (moyenne=0, écart-type=1) pour que les distances soient comparables.</td></tr>
+  <tr><td><code>OrdinalEncoder(categories=[...])</code></td><td>Encode les variables avec un ordre naturel (Basic &lt; Graduation &lt; PhD) en respectant cet ordre.</td></tr>
+  <tr><td><code>OneHotEncoder(handle_unknown="ignore")</code></td><td>Encode les variables nominales sans ordre en créant une colonne binaire par catégorie.</td></tr>
+  <tr><td><code>ColumnTransformer([...])</code></td><td>Applique des transformations différentes selon les colonnes — numériques, ordinales, nominales.</td></tr>
+  <tr><td><code>Pipeline([...])</code></td><td>Chaîne plusieurs étapes de traitement en un seul objet — garantit que le même preprocessing est appliqué au train et au test.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Un pipeline évite les fuites de données entre train et test (le scaler est fitté sur le train seulement). Il rend aussi le code plus propre et reproductible.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On sait que les modèles ont besoin de nombres. On se demande : comment traiter les manquants ? Comment normaliser ? Comment encoder les textes ? Pour chaque question il existe une fonction sklearn dédiée, on les combine dans un pipeline.</div>
+
+<!-- ───────────────────────────── SECTION 8 ───────────────────────────── -->
+<h2>Section 8 — Classification sur Response</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>train_test_split(..., stratify=y)</code></td><td>Divise les données en train (80%) et test (20%) en conservant les proportions de la classe cible.</td></tr>
+  <tr><td><code>LogisticRegression(class_weight="balanced")</code></td><td>Régression logistique qui compense le déséquilibre de classes en pondérant automatiquement les exemples minoritaires.</td></tr>
+  <tr><td><code>KNeighborsClassifier(n_neighbors=5)</code></td><td>Prédit la classe en regardant les 5 voisins les plus proches.</td></tr>
+  <tr><td><code>RandomForestClassifier(n_estimators=200)</code></td><td>Ensemble de 200 arbres de décision — vote majoritaire pour la prédiction finale.</td></tr>
+  <tr><td><code>SVC(probability=True, class_weight="balanced")</code></td><td>Machine à vecteurs de support avec estimation de probabilité activée.</td></tr>
+  <tr><td><code>pipeline.fit(X_train, y_train)</code></td><td>Entraîne le pipeline complet (preprocessing + modèle) sur les données d'entraînement.</td></tr>
+  <tr><td><code>pipeline.predict_proba(X_test)[:, 1]</code></td><td>Retourne la probabilité d'appartenir à la classe 1 — nécessaire pour calculer le ROC-AUC.</td></tr>
+  <tr><td><code>f1_score()</code></td><td>Moyenne harmonique de la précision et du recall — métrique équilibrée pour les classes déséquilibrées.</td></tr>
+  <tr><td><code>roc_auc_score()</code></td><td>Aire sous la courbe ROC — mesure la capacité du modèle à séparer les deux classes indépendamment du seuil.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> On teste plusieurs modèles pour trouver le meilleur. <code>class_weight="balanced"</code> est indispensable car <code>Response=1</code> ne représente que 15% des données — sans ça, le modèle ignorerait cette classe.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On a vu en section 2 que <code>Response=1</code> est rare. Un modèle qui prédit toujours 0 aurait 85% d'accuracy — inutile. On choisit donc le F1-score et le ROC-AUC qui mesurent mieux les performances sur les classes déséquilibrées.</div>
+
+<!-- ───────────────────────────── SECTION 9 ───────────────────────────── -->
+<h2>Section 9 — Matrices de confusion et courbes ROC</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>confusion_matrix(y_test, preds)</code></td><td>Tableau 2×2 des vrais/faux positifs et négatifs.</td></tr>
+  <tr><td><code>ConfusionMatrixDisplay(...).plot()</code></td><td>Affiche la matrice de confusion sous forme visuelle avec couleurs.</td></tr>
+  <tr><td><code>roc_curve(y_test, probas)</code></td><td>Calcule le taux de vrais positifs et de faux positifs pour chaque seuil de décision possible.</td></tr>
+  <tr><td><code>auc(fpr, tpr)</code></td><td>Calcule l'aire sous la courbe ROC à partir des points calculés.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Les métriques seules ne disent pas où le modèle se trompe. La matrice de confusion montre si le modèle rate plutôt les vrais positifs ou produit trop de faux positifs — deux types d'erreurs très différents en marketing.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> En marketing, rater un client qui allait répondre (faux négatif) est plus coûteux que contacter un client qui ne répondra pas (faux positif). La matrice de confusion permet de visualiser exactement ces erreurs.</div>
+
+<!-- ───────────────────────────── SECTION 10 ───────────────────────────── -->
+<h2>Section 10 — Clustering K-Means</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>StandardScaler().fit_transform(X)</code></td><td>Normalise les données — indispensable pour K-Means qui est sensible aux échelles.</td></tr>
+  <tr><td><code>KMeans(n_clusters=k, n_init=10)</code></td><td>Clustering en k groupes. <code>n_init=10</code> relance l'algorithme 10 fois et garde le meilleur résultat.</td></tr>
+  <tr><td><code>km.inertia_</code></td><td>Somme des distances au carré entre chaque point et son centroïde — mesure la compacité des clusters.</td></tr>
+  <tr><td><code>silhouette_score(X, labels)</code></td><td>Score entre -1 et 1 qui mesure à quel point chaque point est proche de son cluster et loin des autres.</td></tr>
+  <tr><td><code>PCA(n_components=2).fit_transform(X)</code></td><td>Réduit les 8 dimensions à 2 composantes principales pour pouvoir visualiser les clusters.</td></tr>
+  <tr><td><code>df.groupby("Cluster").mean()</code></td><td>Calcule les moyennes par cluster — permet d'interpréter et de nommer chaque segment.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Le clustering permet de segmenter les clients sans utiliser <code>Response</code> comme étiquette — c'est de l'apprentissage non supervisé. La méthode du coude et le score de silhouette guident le choix de <code>k</code>.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On se demande : "y a-t-il des groupes naturels de clients ?" On ne connaît pas la réponse à l'avance, donc on utilise un algorithme non supervisé. On choisit <code>k</code> là où l'inertie fait un "coude" — après ce point, ajouter des clusters n'apporte plus grand chose.</div>
+
+<!-- ───────────────────────────── SECTION 11 ───────────────────────────── -->
+<h2>Section 11 — Régression logistique sur Income_high</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>df["Income"] >= mediane</code></td><td>Crée une variable binaire 0/1 en comparant le revenu à la médiane.</td></tr>
+  <tr><td><code>cross_val_score(..., cv=5, scoring="roc_auc")</code></td><td>Évalue le modèle sur 5 découpages différents des données — donne une estimation plus fiable que le test unique.</td></tr>
+  <tr><td><code>GridSearchCV(pipeline, param_grid, cv=5)</code></td><td>Teste toutes les combinaisons d'hyperparamètres et sélectionne automatiquement la meilleure.</td></tr>
+  <tr><td><code>grid_search.best_params_</code></td><td>Retourne les hyperparamètres qui ont donné le meilleur score.</td></tr>
+  <tr><td><code>classification_report()</code></td><td>Affiche précision, recall et F1 pour chaque classe — plus détaillé que les métriques individuelles.</td></tr>
+  <tr><td><code>modele.coef_[0]</code></td><td>Coefficients du modèle logistique — indiquent l'importance et le sens de chaque variable.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> La médiane comme seuil garantit une répartition 50/50 des classes, ce qui simplifie l'apprentissage. La validation croisée donne un score plus robuste qu'un seul train/test split.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On veut prédire si un client est à revenu élevé. Le revenu étant continu, on le transforme en binaire avec la médiane comme seuil naturel. Les coefficients permettent ensuite de comprendre quels comportements sont associés à un revenu élevé.</div>
+
+<!-- ───────────────────────────── SECTION 12 ───────────────────────────── -->
+<h2>Section 12 — Régression numérique sur Income</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>LinearRegression()</code></td><td>Régression linéaire classique — cherche la droite qui minimise l'erreur quadratique.</td></tr>
+  <tr><td><code>Ridge(alpha=1.0)</code></td><td>Régression linéaire avec régularisation L2 — pénalise les coefficients trop grands pour éviter le surapprentissage.</td></tr>
+  <tr><td><code>KNeighborsRegressor(n_neighbors=5)</code></td><td>Prédit la valeur d'un point en faisant la moyenne de ses 5 voisins les plus proches.</td></tr>
+  <tr><td><code>RandomForestRegressor(n_estimators=100)</code></td><td>Ensemble de 100 arbres de régression — moyenne des prédictions de chaque arbre.</td></tr>
+  <tr><td><code>mean_squared_error(y_test, preds)</code></td><td>Erreur quadratique moyenne — sensible aux grandes erreurs.</td></tr>
+  <tr><td><code>mean_absolute_error(y_test, preds)</code></td><td>Erreur absolue moyenne — interprétable directement en euros.</td></tr>
+  <tr><td><code>r2_score(y_test, preds)</code></td><td>Proportion de la variance expliquée par le modèle — 1 = parfait, 0 = inutile.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> On passe ici de la classification à la régression : la cible est un nombre continu, pas une étiquette. On teste plusieurs modèles et on les compare avec RMSE, MAE et R² — trois métriques complémentaires qui mesurent l'erreur sous différents angles.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> Le sujet demande "régression linéaire simple et multiple". <code>Income</code> est la variable continue la plus logique à prédire. On commence par la régression linéaire comme référence, puis on teste des modèles plus complexes pour voir si on peut faire mieux.</div>
+
+<!-- ───────────────────────────── SECTION 13 ───────────────────────────── -->
+<h2>Section 13 — Clustering hiérarchique (HCA)</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>linkage(X, method="ward")</code></td><td>Calcule la matrice des liens entre tous les points selon la méthode Ward — fusionne les groupes qui minimisent l'augmentation de variance.</td></tr>
+  <tr><td><code>dendrogram(linkage_matrix, truncate_mode="lastp")</code></td><td>Affiche l'arbre hiérarchique. <code>truncate_mode="lastp"</code> n'affiche que les 30 dernières fusions pour rester lisible.</td></tr>
+  <tr><td><code>plt.axhline(y=15)</code></td><td>Trace une ligne horizontale à hauteur 15 pour visualiser la coupure qui donne 4 clusters.</td></tr>
+  <tr><td><code>fcluster(linkage_matrix, t=4, criterion="maxclust")</code></td><td>Coupe l'arbre pour obtenir exactement 4 clusters et retourne les labels.</td></tr>
+  <tr><td><code>pd.crosstab(df["Cluster"], df["Cluster_HCA"])</code></td><td>Tableau croisé qui compare les assignations K-Means et HCA pour mesurer leur cohérence.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> HCA ne nécessite pas de choisir <code>k</code> à l'avance — il construit l'arbre complet et on choisit où couper. Comparer avec K-Means valide que les segments trouvés sont robustes et indépendants de la méthode.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> Le sujet cite explicitement HCA. Naturellement on se demande : "est-ce que K-Means et HCA trouvent les mêmes groupes ?" Si oui, les segments sont fiables. On travaille sur un échantillon de 200 clients car un dendrogramme sur 2000+ lignes est illisible.</div>
+
+<!-- ───────────────────────────── SECTION 14 ───────────────────────────── -->
+<h2>Section 14 — Optimisation, Voting et Stacking</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>GridSearchCV(pipeline, param_grid, cv=5, scoring="roc_auc")</code></td><td>Teste toutes les combinaisons d'hyperparamètres en validation croisée 5 folds et garde la meilleure.</td></tr>
+  <tr><td><code>grid_resp.best_params_</code></td><td>Retourne les hyperparamètres optimaux trouvés.</td></tr>
+  <tr><td><code>VotingClassifier(estimators=[...], voting="soft")</code></td><td>Combine plusieurs modèles en moyennant leurs probabilités — <code>voting="soft"</code> est plus précis que le vote majoritaire.</td></tr>
+  <tr><td><code>StackingClassifier(estimators=[...], final_estimator=..., cv=5)</code></td><td>Les modèles de base génèrent des prédictions, un méta-modèle apprend à les combiner de façon optimale.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> Un seul modèle fait des erreurs sur certains exemples. En combinant plusieurs modèles qui se trompent différemment, les erreurs s'annulent. Le Stacking va plus loin en apprenant la meilleure façon de combiner les modèles.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> L'idée vient de la sagesse des foules : plusieurs avis valent mieux qu'un seul. En machine learning, des modèles diversifiés (LR, SVM, RF) font des erreurs différentes — en les combinant on obtient un modèle plus robuste. C'est ce qu'on appelle un modèle d'ensemble.</div>
+
+<!-- ───────────────────────────── SECTION 15 ───────────────────────────── -->
+<h2>Section 15 — Déploiement</h2>
+
+<table>
+  <tr><th>Fonction</th><th>Ce qu'elle fait</th></tr>
+  <tr><td><code>joblib.dump(pipeline, "modele_final.pkl")</code></td><td>Sérialise l'objet pipeline complet dans un fichier binaire — sauvegarde l'état entraîné du modèle.</td></tr>
+  <tr><td><code>joblib.load("modele_final.pkl")</code></td><td>Recharge le pipeline depuis le fichier — prêt à l'emploi sans réentraîner.</td></tr>
+  <tr><td><code>modele_charge.predict(X_test)</code></td><td>Vérifie que le modèle rechargé donne les mêmes prédictions — test de cohérence.</td></tr>
+</table>
+
+<div class="why"><span class="label-why">Pourquoi cette approche :</span> En production, on ne peut pas réentraîner le modèle à chaque prédiction. On entraîne une fois, on sauvegarde, et on recharge pour scorer les nouveaux clients. <code>joblib</code> est la bibliothèque standard pour ça avec sklearn.</div>
+<div class="idea"><span class="label-idea">Comment y penser :</span> On se demande : "comment utiliser ce modèle sur de nouveaux clients dans 6 mois ?" La réponse évidente est de le sauvegarder. <code>pickle</code> est l'option native Python, <code>joblib</code> est plus efficace pour les objets numpy/sklearn et c'est ce que la documentation sklearn recommande.</div>
+
+<hr style="margin-top:40px;">
+<p style="font-size:12px; color:#666; text-align:center;">Projet Fondement de l'IA — ESILV 2025-2026</p>
+
+</body>
+</html>
